@@ -1,0 +1,10 @@
+name: All files
+on: workflow_dispatch
+permissions: {contents: read}
+jobs:
+  all:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 fast.py https://cranecourse.github.io/crane-course-data/ m.json
