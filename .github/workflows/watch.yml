@@ -1,0 +1,26 @@
+name: Watch
+on:
+  workflow_dispatch:
+    inputs:
+      seconds: {default: "1200"}
+permissions: {}
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - run: |
+          B=https://cranecourse.github.io/crane-course-data
+          FILES="app-index.json courses/24925661-c5ad-4a89-87f2-b97a8f77fe83.json courses/47454fab-f250-4b4d-b339-42375e95c90e.json index.html LICENSE-DATA"
+          END=$(( $(date +%s) + ${{ inputs.seconds }} )); n=0; bad=0; declare -A last
+          while [ $(date +%s) -lt $END ]; do
+            for f in $FILES; do
+              n=$((n+1))
+              r=$(curl -s -m 15 -D h -o b -w '%{http_code} %{num_redirects}' "$B/$f" || true)
+              s="$r $(sha256sum b | cut -c1-12) $(grep -i '^last-modified' h | tr -d '\r' | cut -d' ' -f2-)"
+              case "$r" in "200 0") ;; *) bad=$((bad+1));; esac
+              if [ "${last[$f]}" != "$s" ]; then echo "$(TZ=America/New_York date +%T) $f $s"; last[$f]="$s"; fi
+            done
+            sleep 1
+          done
+          echo "checks $n bad $bad"
